@@ -508,7 +508,7 @@
   function startSession(kind, ids, title) {
     if (!ids.length) { toast('Keine passenden Fragen.'); return; }
     const queue = S.settings.shuffle ? shuffle(ids) : ids.slice();
-    sess = { kind, title, queue, total: ids.length, cleared: 0, answered: 0, right: 0, newlyMastered: 0 };
+    sess = { kind, title, queue, ids: ids.slice(), total: ids.length, cleared: 0, answered: 0, right: 0, newlyMastered: 0 };
     nextCard(); go('session');
   }
   function nextCard() {
@@ -516,12 +516,29 @@
     if (sess.cur) sess.st = initState(BY[sess.cur]);
   }
 
+  /* Farbige Stapel-Leiste wie bei StudySmarter: grün = bestanden, hellgrün = 1/2, rot = falsch, grau = offen */
+  const SEGS = [['mastered', 'gewusst'], ['learning', '1× richtig'], ['wrong', 'falsch'], ['new', 'offen']];
+  function segCounts(s) {
+    const c = { mastered: 0, learning: 0, wrong: 0, new: 0 };
+    for (const id of s.ids) c[status(id)]++;
+    return c;
+  }
+  function segBar(s) {
+    const c = segCounts(s), n = s.ids.length || 1;
+    return `<div class="segwrap" id="segbar"><div class="stackbar" role="img" aria-label="${SEGS.map(([k, l]) => c[k] + ' ' + l).join(', ')}">${SEGS.map(([k]) => `<i class="s-${k}" style="width:${c[k] / n * 100}%"></i>`).join('')}</div>
+      <div class="seglg">${SEGS.map(([k, l]) => `<span class="s-${k}"><i></i><b>${c[k]}</b> ${l}</span>`).join('')}</div></div>`;
+  }
+  function updateSegBar(s) {
+    const el = $('#segbar'); if (!el) return;
+    const c = segCounts(s), n = s.ids.length || 1;
+    SEGS.forEach(([k]) => { el.querySelector(`.stackbar .s-${k}`).style.width = c[k] / n * 100 + '%'; const b = el.querySelector(`.seglg .s-${k} b`); if (+b.textContent !== c[k]) { b.textContent = c[k]; restartAnim(b.parentNode, 'pop'); } });
+  }
   function renderSession() {
     const s = sess;
     const pct = s.total ? s.cleared / s.total * 100 : 0;
     const head = `<div class="sbar"><span class="ttl" style="--c:${s.kind === 'star' ? 'var(--gold)' : 'var(--acc)'}"><i></i>${esc(s.title)}</span><span class="sp"></span>
       <span class="stat">Im Stapel <b>${s.queue.length + (s.cur ? 1 : 0)}</b></span><span class="stat">${s.kind === 'star' ? 'Geschafft' : 'Bestanden'} <b>${s.cleared}</b>/${s.total}</span></div>
-      <div class="prog"><i style="width:${pct}%"></i></div>`;
+      ${segBar(s)}`;
     if (!s.cur) {
       const quote = s.answered ? Math.round(s.right / s.answered * 100) : 0;
       app.innerHTML = topbar() + `<main class="wrap">${head}<div class="card done"><div class="big">${I.check}</div>
@@ -571,6 +588,7 @@
     }
     const body = $('#qbody'); body._o.reveal = true; redraw(body);
     $('#streak').innerHTML = streakHTML(q.id);
+    updateSegBar(s);
     let line;
     if (!ok) line = 'Zähler zurückgesetzt (0/2). Die Frage kommt in ein paar Karten wieder.';
     else if (mastered) line = before === 'mastered' ? 'Weiterhin bestanden.' : '2/2 – Bestanden und dauerhaft gespeichert.';

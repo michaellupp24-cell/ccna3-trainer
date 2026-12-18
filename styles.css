@@ -383,3 +383,18 @@ select{min-height:44px;padding:0 38px 0 14px;border-radius:12px;border:1px solid
 .mlegend i{display:inline-block;width:26px;height:0;border-top:3px solid var(--green)}
 .mlegend i.bad{border-top:3px dashed var(--red)}
 @media(max-width:640px){.mlegend{display:none}}
+
+/* Farbige Stapel-Leiste im Karteikartenmodus */
+.segwrap{margin-bottom:22px}
+.stackbar{display:flex;height:14px;border-radius:99px;overflow:hidden;background:var(--grey)}
+.stackbar i{display:block;height:100%;min-width:0;background:var(--sc);transition:width .6s var(--ease, ease)}
+.stackbar i+i{box-shadow:-2px 0 0 var(--bg)}
+.s-mastered{--sc:var(--green)}.s-learning{--sc:#9be8c8}.s-wrong{--sc:var(--red)}.s-new{--sc:var(--grey)}
+.dark .s-learning{--sc:#5fae8e}
+.seglg{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:9px;font-size:13px;color:var(--mute)}
+.seglg span{display:inline-flex;align-items:center;gap:6px}
+.seglg i{width:11px;height:11px;border-radius:3px;background:var(--sc)}
+.seglg .s-new i{background:var(--line2)}
+.seglg b{color:var(--ink);font-variant-numeric:tabular-nums}
+.seglg span.pop{animation:segpop .45s var(--spring, ease)}
+@keyframes segpop{0%{transform:scale(1)}40%{transform:scale(1.18)}100%{transform:scale(1)}}
